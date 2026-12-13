@@ -1,27 +1,295 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="it">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Cartella Clinica</title>
-  <meta name="description" content="Pagina di benvenuto per Cartella Clinica">
-  <style>
-    :root { color-scheme: light; font-family: Inter, system-ui, sans-serif; }
-    * { box-sizing: border-box; }
-    body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #eff6ff; color: #172033; }
-    main { width: min(680px, calc(100% - 32px)); padding: 48px; text-align: center; background: white; border-radius: 24px; box-shadow: 0 20px 50px rgba(37, 99, 235, .12); }
-    .badge { display: inline-block; margin-bottom: 16px; padding: 8px 12px; border-radius: 999px; background: #dbeafe; color: #1d4ed8; font-weight: 700; }
-    h1 { margin: 0 0 12px; font-size: clamp(32px, 8vw, 56px); }
-    p { margin: 0 auto 28px; max-width: 520px; color: #526078; line-height: 1.7; }
-    a { display: inline-block; padding: 12px 18px; border-radius: 12px; background: #2563eb; color: white; text-decoration: none; font-weight: 700; }
-  </style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Diario Valori &amp; Pressione</title>
+
+  <!-- iOS / iPhone PWA Meta Tags -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Diario Valori">
+  <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#1C2541" media="(prefers-color-scheme: dark)">
+  <meta name="format-detection" content="telephone=no">
+
+  <link rel="manifest" href="./manifest.json">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <link rel="icon" type="image/png" href="./icons/icon-192.png">
+
+  <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
-  <main>
-    <span class="badge">GitHub Pages</span>
-    <h1>Cartella Clinica</h1>
-    <p>Il tuo nuovo sito e online. Questo modello puo essere personalizzato con contenuti, sezioni e collegamenti specifici per il progetto.</p>
-    <a href="https://github.com/UmbertoAIMaster2026/CartellaClinica">Visualizza il repository</a>
-  </main>
+  <!-- Login Screen -->
+  <div id="login-screen" class="login-screen">
+    <div class="login-card">
+      <img src="./icons/icon-192.png" alt="Diario Valori" class="login-logo">
+      <h1 class="login-title">Diario Valori &amp; Pressione</h1>
+      <p class="login-subtitle">Accedi per visualizzare e gestire le tue misurazioni</p>
+
+      <form id="login-form" class="login-form" novalidate>
+        <label class="field">
+          <span class="field-label">Utente</span>
+          <input
+            id="login-user"
+            type="text"
+            class="input"
+            autocomplete="username"
+            autocapitalize="none"
+            autocorrect="off"
+            placeholder="Nome utente"
+            required
+          >
+        </label>
+
+        <label class="field">
+          <span class="field-label">Password</span>
+          <div class="password-wrap">
+            <input
+              id="login-pass"
+              type="password"
+              class="input"
+              autocomplete="current-password"
+              placeholder="Password"
+              required
+            >
+            <button id="toggle-pass-btn" type="button" class="toggle-pass-btn" aria-label="Mostra password">Mostra</button>
+          </div>
+        </label>
+
+        <p id="login-error" class="form-error hidden"></p>
+
+        <button type="submit" class="btn btn-primary btn-full">Accedi</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="app" class="app-shell hidden">
+    <!-- Top App Bar -->
+    <header class="top-bar">
+      <h1 class="top-bar-title">Diario Valori &amp; Pressione</h1>
+      <button id="logout-btn" class="logout-btn" type="button" aria-label="Esci">Esci</button>
+    </header>
+
+    <!-- Main Scrollable Content -->
+    <main id="main-content" class="main-content">
+      <!-- Tab 0: Storico -->
+      <section id="tab-history" class="tab-panel active" aria-label="Storico">
+        <div class="controls-block">
+          <div class="search-wrap">
+            <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/>
+            </svg>
+            <input
+              id="search-input"
+              type="search"
+              class="search-input"
+              placeholder="Cerca per data, glicemia, note, valori..."
+              autocomplete="off"
+            >
+            <button id="clear-search-btn" class="icon-btn hidden" type="button" aria-label="Cancella ricerca">
+              <svg viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+            </button>
+          </div>
+
+          <div id="history-time-chips" class="chip-row" role="group" aria-label="Filtro temporale">
+            <button class="chip active" data-filter="ALL" type="button">Tutti</button>
+            <button class="chip" data-filter="LAST_7_DAYS" type="button">7 Giorni</button>
+            <button class="chip" data-filter="LAST_30_DAYS" type="button">30 Giorni</button>
+          </div>
+        </div>
+
+        <div id="history-summary-card" class="summary-strip hidden"></div>
+
+        <div id="records-list" class="records-list"></div>
+
+        <div id="empty-state" class="empty-state hidden">
+          <p class="empty-title">Nessuna misurazione trovata</p>
+          <p class="empty-subtitle">Registra la tua pressione o glicemia con il pulsante in basso.</p>
+          <button id="empty-add-btn" class="btn btn-primary" type="button">+ Nuova Misurazione</button>
+          <button id="empty-sample-btn" class="btn btn-outline" type="button">Carica dati di esempio</button>
+        </div>
+      </section>
+
+      <!-- Tab 1: Grafico -->
+      <section id="tab-chart" class="tab-panel" aria-label="Grafico">
+        <div id="chart-time-chips" class="chip-row" role="group" aria-label="Filtro temporale grafico">
+          <button class="chip active" data-filter="ALL" type="button">Tutti</button>
+          <button class="chip" data-filter="LAST_7_DAYS" type="button">7 Giorni</button>
+          <button class="chip" data-filter="LAST_30_DAYS" type="button">30 Giorni</button>
+        </div>
+
+        <div id="chart-metric-chips" class="chip-row chip-row-compact" role="group" aria-label="Filtro metrica">
+          <button class="chip active" data-metric="ALL" type="button">Tutti i Valori</button>
+          <button class="chip" data-metric="PRESSURE_ONLY" type="button">Solo Pressione</button>
+          <button class="chip" data-metric="GLYCEMIA_ONLY" type="button">Solo Glicemia</button>
+        </div>
+
+        <div id="selected-point-card" class="selected-point-card hidden"></div>
+
+        <div class="card chart-card">
+          <canvas id="trend-canvas"></canvas>
+          <div id="chart-empty-msg" class="chart-empty hidden">Nessun dato registrato da tracciare nel grafico.</div>
+        </div>
+
+        <div id="chart-legend" class="chart-legend"></div>
+
+        <div class="card surface-variant-card">
+          <h2 class="card-title-sm">Esporta Grafico in PDF</h2>
+          <p class="card-desc">Genera un documento PDF clinico con grafico e tutte le rilevazioni del periodo</p>
+          <div class="btn-row">
+            <button id="chart-share-pdf-btn" class="btn btn-primary flex-1" type="button">Condividi PDF</button>
+            <button id="chart-save-pdf-btn" class="btn btn-outline flex-1" type="button">Salva PDF</button>
+          </div>
+        </div>
+
+        <div id="chart-stats-section" class="stats-section hidden"></div>
+      </section>
+
+      <!-- Tab 2: Dati & Export -->
+      <section id="tab-export" class="tab-panel" aria-label="Dati ed Export">
+        <div class="card">
+          <h2 class="card-title">📥 Importa Dati da File CSV</h2>
+          <p class="card-desc">Carica le tue misurazioni di Pressione e Glicemia da un file CSV (backup precedente, esportazione Excel o cartella clinica). I duplicati verranno ignorati automaticamente.</p>
+          <input id="csv-file-input" type="file" accept=".csv,text/csv,text/plain" class="hidden">
+          <button id="import-csv-btn" class="btn btn-primary btn-full" type="button">Seleziona e Importa File .CSV</button>
+        </div>
+
+        <div class="card">
+          <h2 class="card-title">📄 Esportazione Grafico in PDF</h2>
+          <p class="card-desc">Crea un documento PDF clinico impaginato ad alta risoluzione con il grafico delle tendenze (Pressione e Glicemia), indicatori statistici e tabella completa con tutte le rilevazioni, pronto da stampare o inviare al medico.</p>
+          <div class="btn-stack">
+            <button id="export-share-pdf-btn" class="btn btn-primary btn-full" type="button">Condividi Report Grafico in PDF</button>
+            <button id="export-save-pdf-btn" class="btn btn-outline btn-full" type="button">💾 Salva Report PDF</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2 class="card-title">📊 Esportazione Dati CSV</h2>
+          <p id="csv-export-desc" class="card-desc">Esporta tutte le misurazioni salvate in locale in un file CSV standard compatibile con Microsoft Excel, Google Fogli o qualsiasi software di analisi.</p>
+          <div class="btn-stack">
+            <button id="export-share-csv-btn" class="btn btn-primary btn-full" type="button">Condividi File CSV (WhatsApp, Email, File...)</button>
+            <button id="export-save-csv-btn" class="btn btn-outline btn-full" type="button">💾 Salva File CSV</button>
+            <button id="export-copy-csv-btn" class="btn btn-outline btn-full" type="button">📋 Copia Testo CSV negli Appunti</button>
+          </div>
+        </div>
+
+        <h3 class="section-heading">Anteprima Contenuto CSV</h3>
+        <pre id="csv-preview" class="csv-preview">Nessun dato presente</pre>
+
+        <hr class="divider">
+
+        <h3 class="section-heading">Gestione Archivio Locale</h3>
+        <div class="btn-row">
+          <button id="reset-sample-btn" class="btn btn-outline flex-1" type="button">Dati di prova</button>
+          <button id="clear-all-btn" class="btn btn-outline-danger flex-1" type="button">Svuota tutto</button>
+        </div>
+      </section>
+    </main>
+
+    <!-- Floating Action Button -->
+    <button id="fab-add" class="fab" type="button" aria-label="Nuovo Valore">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
+      <span>Nuovo Valore</span>
+    </button>
+
+    <!-- Bottom Navigation Bar -->
+    <nav class="bottom-nav" aria-label="Navigazione principale">
+      <button class="nav-item active" data-tab="0" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3a9 9 0 0 0-9 9H1l3.89 3.89.07.14L9 12H6c0-3.87 3.13-7 7-7s7 3.13 7 7-3.13 7-7 7c-1.93 0-3.68-.79-4.94-2.06l-1.42 1.42A8.954 8.954 0 0 0 13 21a9 9 0 0 0 0-18zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8H12z"/></svg>
+        <span>Storico</span>
+      </button>
+      <button class="nav-item" data-tab="1" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 18.49l6-6.01 4 4L22 6.92l-1.41-1.41-7.09 7.97-4-4L2 16.99z"/></svg>
+        <span>Grafico</span>
+      </button>
+      <button class="nav-item" data-tab="2" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92 1.61 0 2.92-1.31 2.92-2.92s-1.31-2.92-2.92-2.92z"/></svg>
+        <span>Dati &amp; Export</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Add / Edit Record Modal -->
+  <div id="record-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h2 id="modal-title" class="modal-title">Nuova Misurazione</h2>
+      </div>
+      <form id="record-form" class="modal-body" novalidate>
+        <div class="form-row">
+          <label class="field flex-1">
+            <span class="field-label">Data (AAAA-MM-GG)</span>
+            <input id="input-date" type="date" class="input" required>
+          </label>
+          <label class="field field-time">
+            <span class="field-label">Ora (HH:mm)</span>
+            <input id="input-time" type="time" class="input" required>
+          </label>
+        </div>
+
+        <div class="section-label-row">
+          <span class="section-label">Pressione Arteriosa (mmHg)</span>
+          <span class="section-label-muted">(Opzionale)</span>
+        </div>
+        <div class="form-row">
+          <label class="field flex-1">
+            <span class="field-label label-max">Max (Sistolica)</span>
+            <input id="input-max" type="number" inputmode="decimal" step="any" min="0" placeholder="es. 120" class="input">
+          </label>
+          <label class="field flex-1">
+            <span class="field-label label-min">Min (Diastolica)</span>
+            <input id="input-min" type="number" inputmode="decimal" step="any" min="0" placeholder="es. 80" class="input">
+          </label>
+        </div>
+
+        <div class="section-label-row">
+          <span class="dot dot-gly"></span>
+          <span class="section-label label-gly">Rilevazione Glicemia (mg/dL)</span>
+        </div>
+        <label class="field">
+          <span class="field-label label-gly">Livello Glicemico (mg/dL)</span>
+          <input id="input-gly" type="number" inputmode="decimal" step="any" min="0" placeholder="es. 95 (a digiuno) o 130" class="input">
+        </label>
+
+        <hr class="divider-sm">
+
+        <label class="field">
+          <span class="field-label">Note / Contesto / Descrizione</span>
+          <textarea id="input-notes" rows="2" placeholder="es. A digiuno prima colazione" class="input textarea"></textarea>
+        </label>
+
+        <span class="field-label">Suggerimenti rapidi note:</span>
+        <div id="quick-tags" class="tags-scroll"></div>
+
+        <p id="form-error" class="form-error hidden"></p>
+
+        <div class="modal-actions">
+          <button id="modal-cancel-btn" type="button" class="btn btn-outline">Annulla</button>
+          <button id="modal-save-btn" type="submit" class="btn btn-primary">Salva Misurazione</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Confirm Dialog -->
+  <div id="confirm-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+    <div class="modal-sheet modal-sheet-sm">
+      <h2 id="confirm-title" class="modal-title">Conferma</h2>
+      <p id="confirm-message" class="confirm-text"></p>
+      <div class="modal-actions">
+        <button id="confirm-cancel-btn" type="button" class="btn btn-outline">Annulla</button>
+        <button id="confirm-ok-btn" type="button" class="btn btn-danger">Elimina</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="./storage.js"></script>
+  <script src="./pdf.js"></script>
+  <script src="./chart.js"></script>
+  <script src="./app.js"></script>
 </body>
 </html>
